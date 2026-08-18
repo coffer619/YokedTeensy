@@ -1,0 +1,9 @@
+[submodule "lib/teensy-cores"]
+	path = lib/teensy-cores
+	url = https://github.com/PaulStoffregen/cores.git
+[submodule "lib/TFT_eSPI"]
+	path = lib/TFT_eSPI
+	url = https://github.com/Bodmer/TFT_eSPI.git
+[submodule "lib/ILI9488-alt"]
+	path = lib/ILI9488-alt
+	url = https://github.com/jaretburkett/ILI9488.git
