@@ -18,7 +18,8 @@ display and a PCM5102 I2S DAC for audio output.
     heat-mapped by magnitude.
 
 See the pin comments at the top of [`src/main.cpp`](src/main.cpp) for the
-full wiring reference (buttons, pots, note pins).
+full wiring reference (buttons, pots, note pins), or the schematic in
+[`docs/wiring.html`](docs/wiring.html).
 
 ## Dependencies
 
