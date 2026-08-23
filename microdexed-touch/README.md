@@ -22,20 +22,20 @@ the reasoning behind each exception.
 
 | Pin name | Teensy pin | Notes |
 |---|---|---|
-| VCC | 3.3V | display + touch power rail |
+| VCC | **5V** | display + touch power rail — this module's onboard 3.3V regulator needs 5V in; wiring it to Teensy 3.3V leaves the panel unpowered even though the backlight (wired separately) still lights |
 | GND | GND | display + touch ground rail |
-| CS (`TFT_CS`) | 0 | |
-| Reset (`TFT_RST`) | 1 | |
-| DC/RS (`TFT_DC`) | 2 | |
-| SDI / `TFT_MOSI` | 11 | fixed hardware SPI0 pin — bit-banging it would make the touch UI laggy |
+| CS (`TFT_CS`) | 2 | |
+| Reset (`TFT_RST`) | 3 | |
+| DC/RS (`TFT_DC`) | 4 | |
+| SDI / `TFT_MOSI` | 11 | fixed hardware SPI0 pin — bit-banging it would make the touch UI laggy. **Direction matters**: Teensy → display; swapping with SDO is a classic "powered, backlit, nothing renders" mistake |
 | SCK / `TFT_SCK` | 13 | fixed hardware SPI0 clock pin |
-| LED | 3 | backlight; not driven by this firmware — wire to 3.3V instead, or add `pinMode`/`digitalWrite` code |
-| SDO / `TFT_MISO` | 12 | fixed hardware SPI0 pin |
+| LED | 3.3V | backlight, wired straight to the power rail — this firmware doesn't drive a backlight pin in software, so it must never land on a GPIO |
+| SDO / `TFT_MISO` | 12 | fixed hardware SPI0 pin. Direction: display → Teensy |
 | T_CLK | 13 | same wire as SCK — touch shares the display's SPI bus, not a separate pin |
-| T_CS (`TFT_TOUCH_CS`) | 4 | |
+| T_CS (`TFT_TOUCH_CS`) | 5 | |
 | T_DIN | 11 | same wire as SDI/MOSI |
 | T_DO | 12 | same wire as SDO/MISO |
-| T_IRQ (`TFT_TOUCH_IRQ`) | 5 | |
+| T_IRQ (`TFT_TOUCH_IRQ`) | 8 | |
 | DAC DIN | 7 | fixed hardware I2S data-out pin — the one exception to 18–23 |
 | DAC LRCK | 20 | |
 | DAC BCK | 21 | |
@@ -48,8 +48,16 @@ the reasoning behind each exception.
 | SDCARD_TEENSY_* | built-in SD | Teensy 4.1 onboard microSD |
 | SDCARD_AUDIO_* | unused | only applies to the legacy PJRC Audio Shield SD slot; not used with `I2S_AUDIO_ONLY` |
 
-Spare pins left free: `6`, `8`, `9`, `10` (display block) and `18`, `19`
-(DAC block).
+CS/Reset/DC/T_CS/T_IRQ landed on `2`/`3`/`4`/`5`/`8` rather than the more
+obvious `0`/`1`/`2`/`4`/`5` because `config.h` sets `MIDI_DEVICE_DIN` to
+`Serial1`, whose hardware UART always claims pins `0`/`1` at boot — that
+silently fought the display's CS/RST lines and was the actual cause of an
+early "backlit but blank" screen (see git history in the submodule for the
+full debugging trail). Pin `6` is also skipped, reserved for
+`FlashChipSelect` if the project ever moves to the `flashmem` build.
+
+Spare pins left free: `6`, `9`, `10` (display block) and `18`, `19` (DAC
+block).
 
 `I2S_AUDIO_ONLY` is already defined for the PCM5102 path (no I2C codec
 control needed — same as the main synth project).
@@ -64,6 +72,23 @@ pio run -e progmem          # no external SPI flash chip wired up
 pio run -e progmem -t upload
 ```
 
+`platformio.ini` pins `platform = teensy@4.17` (Teensyduino 1.57, GCC
+5.4.1) rather than the latest `teensy` platform. Newer platform releases
+(4.18+) bundle a newer USBHost_t36 and libstdc++ that this codebase's
+vendored `third-party/TeensyTimerTool/src/frequency.h` and
+`midi_devices.hpp` don't compile against — see
+[Codeberg issue #149](https://codeberg.org/positionhigh/MicroDexed-touch/issues/149).
+Don't bump the platform version without re-checking that issue.
+
+Upload protocol is pinned to `teensy-gui` (opens the separate Teensy
+Loader app) rather than `teensy-cli` — the CLI uploader bundled with this
+older platform (`teensy_loader_cli` v2.2) can't parse this firmware's
+hex file (~4.2MB of embedded PROGMEM sample data errors out around line
+65553). If the board isn't already in bootloader mode, press its
+pushbutton; the GUI reports success once the flash actually completes
+(a same-second "success" from `pio run -t upload` without that window
+doing real work means it only launched the GUI, not that it flashed).
+
 See [`doc/complete_wiring.png`](MicroDexed-touch/doc/complete_wiring.png)
 and [`doc/display-wire.png`](MicroDexed-touch/doc/display-wire.png) in the
 submodule for the upstream reference wiring diagrams, and the project wiki
@@ -72,10 +97,17 @@ guide.
 
 ## Status / TODO
 
-- [ ] Confirm which touch-display header pinout the Hosyond board actually
-      exposes and cross-check against the `TFT_*` / `TFT_TOUCH_*` defines
-      above — Hosyond's silkscreen labeling may not match 1:1.
+- [x] Builds and flashes successfully with `platform = teensy@4.17` +
+      `upload_protocol = teensy-gui`.
+- [x] Display confirmed working on real hardware (VCC on 5V, SDI/SDO
+      un-swapped, CS/RST/DC clear of the Serial1-claimed pins 0/1).
+- [ ] Get a microSD card (FAT32) with the project's bank/voice/drum-sample
+      content on it — without one, Dexed instances show `ERROR` for
+      bank/voice and have 0 polyphony (nothing to play). See the `addon/`
+      folder in the submodule and its wiki for what goes on the card.
 - [ ] Decide on `progmem` vs `flashmem` build (whether an external SPI flash
       chip gets added for the full sample library).
 - [ ] Wire up the two EC11 encoders per the pin table above and verify menu
-      navigation before touching any synth-engine code.
+      navigation.
+- [ ] Once an SD card + encoders are in, turn `DEBUG` back off in
+      `config.h` if the serial logging is no longer needed.
