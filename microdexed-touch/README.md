@@ -12,22 +12,30 @@ and built for this hardware:
 
 This matches MicroDexed-touch's own reference hardware almost exactly, so
 only pin numbers needed remapping. [`config.h`](MicroDexed-touch/MicroDexed-touch/config.h)
-has been re-pinned so the **display lives entirely on pins 0–12** and the
-**DAC entirely on pins 18–23**, except for two pins the Teensy 4.1's
-silicon fixes in place (SPI clock = 13, I2S data-out = 7) — see
-[`docs/wiring.html`](docs/wiring.html) for the full diagram and the
-reasoning behind those two exceptions.
+has been re-pinned so the **display + touch pins follow the order printed
+on the Hosyond module's silkscreen** (VCC, GND, CS, Reset, DC/RS, SDI, SCK,
+LED, SDO, then T_CLK, T_CS, T_DIN, T_DO, T_IRQ), packed onto the lowest
+free pins in 0–12, and the **DAC sits on pins 18–23** — except for the
+handful of pins the Teensy 4.1's silicon fixes in place and can't be
+moved. See [`docs/wiring.html`](docs/wiring.html) for the full diagram and
+the reasoning behind each exception.
 
-| Signal | Pin | Notes |
+| Pin name | Teensy pin | Notes |
 |---|---|---|
-| TFT_TOUCH_IRQ | 5 | XPT2046 |
-| TFT_TOUCH_CS | 6 | XPT2046 |
-| TFT_RST | 8 | |
-| TFT_DC | 9 | |
-| TFT_CS | 10 | |
-| TFT_MOSI | 11 | |
-| TFT_MISO | 12 | |
-| TFT_SCK | 13 | fixed hardware SPI0 clock pin — the one exception to 0–12 |
+| VCC | 3.3V | display + touch power rail |
+| GND | GND | display + touch ground rail |
+| CS (`TFT_CS`) | 0 | |
+| Reset (`TFT_RST`) | 1 | |
+| DC/RS (`TFT_DC`) | 2 | |
+| SDI / `TFT_MOSI` | 11 | fixed hardware SPI0 pin — bit-banging it would make the touch UI laggy |
+| SCK / `TFT_SCK` | 13 | fixed hardware SPI0 clock pin |
+| LED | 3 | backlight; not driven by this firmware — wire to 3.3V instead, or add `pinMode`/`digitalWrite` code |
+| SDO / `TFT_MISO` | 12 | fixed hardware SPI0 pin |
+| T_CLK | 13 | same wire as SCK — touch shares the display's SPI bus, not a separate pin |
+| T_CS (`TFT_TOUCH_CS`) | 4 | |
+| T_DIN | 11 | same wire as SDI/MOSI |
+| T_DO | 12 | same wire as SDO/MISO |
+| T_IRQ (`TFT_TOUCH_IRQ`) | 5 | |
 | DAC DIN | 7 | fixed hardware I2S data-out pin — the one exception to 18–23 |
 | DAC LRCK | 20 | |
 | DAC BCK | 21 | |
@@ -39,6 +47,9 @@ reasoning behind those two exceptions.
 | BUT_R_PIN | 25 | Right encoder push |
 | SDCARD_TEENSY_* | built-in SD | Teensy 4.1 onboard microSD |
 | SDCARD_AUDIO_* | unused | only applies to the legacy PJRC Audio Shield SD slot; not used with `I2S_AUDIO_ONLY` |
+
+Spare pins left free: `6`, `8`, `9`, `10` (display block) and `18`, `19`
+(DAC block).
 
 `I2S_AUDIO_ONLY` is already defined for the PCM5102 path (no I2C codec
 control needed — same as the main synth project).

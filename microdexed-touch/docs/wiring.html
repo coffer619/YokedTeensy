@@ -229,11 +229,12 @@
   <header class="masthead">
     <div class="eyebrow">MicroDexed-touch &middot; hardware reference</div>
     <h1>Display, DAC &amp; Encoder Wiring</h1>
-    <p>Full wiring for the MicroDexed-touch build: a Hosyond 3.2&Prime; 320&times;240 ILI9341 SPI touch display
-      (XPT2046 touch controller), a PCM5102 I2S DAC, and two EC11 rotary encoders with push buttons, all on a
-      Teensy 4.1. The display is wired entirely on pins 0&ndash;12 and the DAC entirely on pins 18&ndash;23, except
-      for two pins the Teensy 4.1's silicon fixes in place and can't be moved &mdash; flagged in copper/coral
-      below.</p>
+    <p>Full wiring for the MicroDexed-touch build: a Hosyond 3.2&Prime; 320&times;240 ILI9341 SPI display, its
+      separate XPT2046 touch controller, a PCM5102 I2S DAC, and two EC11 rotary encoders with push buttons, all on
+      a Teensy 4.1. Display and touch pins are assigned in silkscreen order (VCC, GND, CS, Reset, DC/RS, SDI, SCK,
+      LED, SDO, then T_CLK, T_CS, T_DIN, T_DO, T_IRQ) onto the lowest free pins in 0&ndash;12, and the DAC onto
+      18&ndash;23, except for the handful of pins the Teensy 4.1's silicon fixes in place and can't be moved
+      &mdash; flagged in coral below.</p>
     <div class="status-row">
       <span class="chip">Teensy 4.1 &middot; teensy41 / PlatformIO</span>
       <span class="chip hold">config.h updated to match &mdash; not yet flashed/tested</span>
@@ -243,64 +244,111 @@
   <section>
     <h2>Schematic</h2>
     <figure>
-      <svg viewBox="0 0 1520 1220" role="img" aria-label="Wiring schematic: Teensy 4.1 center spine with the ILI9341 touch display on the left (pins 0-12, SCK on pin 13), and the PCM5102 DAC and two EC11 rotary encoders with push buttons on the right (DAC on pins 18-23 with DIN on pin 7).">
+      <svg viewBox="0 0 1520 1220" role="img" aria-label="Wiring schematic: Teensy 4.1 center spine with the ILI9341 display and its separate XPT2046 touch controller on the left, pins assigned in silkscreen order across 0-12 with SDI/SCK/SDO fixed to hardware SPI pins 11/12/13 and shared with the touch controller's T_DIN/T_CLK/T_DO, and the PCM5102 DAC and two EC11 rotary encoders with push buttons on the right (DAC on pins 18-23 with DIN on pin 7).">
 
-        <!-- ===== LEFT: display + touch (pins 0-12, SCK exception at 13) ===== -->
+        <!-- ===== LEFT: display (own pins) + touch (own pins + shared SPI bus) ===== -->
         <g stroke="var(--copper)" fill="none" stroke-width="1.6">
-          <line x1="630" y1="150" x2="300" y2="150"/>
-          <line x1="630" y1="210" x2="300" y2="210"/>
-          <line x1="630" y1="270" x2="300" y2="270"/>
-          <line x1="630" y1="330" x2="300" y2="330"/>
-          <line x1="630" y1="390" x2="300" y2="390"/>
-          <line x1="630" y1="450" x2="300" y2="450"/>
-          <line x1="630" y1="510" x2="300" y2="510"/>
-          <line x1="630" y1="570" x2="300" y2="570"/>
+          <line x1="630" y1="150" x2="300" y2="150"/> <!-- CS -->
+          <line x1="630" y1="210" x2="300" y2="210"/> <!-- RST -->
+          <line x1="630" y1="270" x2="300" y2="270"/> <!-- DC/RS -->
+          <line x1="630" y1="330" x2="300" y2="330"/> <!-- LED -->
         </g>
-        <line x1="630" y1="630" x2="560" y2="630" stroke="var(--text-faint)" stroke-width="1.4" stroke-dasharray="4 4"/>
-        <circle cx="556" cy="630" r="4" fill="none" stroke="var(--text-faint)" stroke-width="1.4"/>
+        <!-- LED not driven by firmware today -->
+        <line x1="300" y1="330" x2="230" y2="330" stroke="var(--text-faint)" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+        <!-- Shared SPI bus: SDI/SCK/SDO, each forking to both display and touch -->
+        <g stroke="var(--copper)" fill="none" stroke-width="1.6">
+          <line x1="630" y1="390" x2="360" y2="390"/> <!-- SDI trunk -->
+          <line x1="630" y1="450" x2="345" y2="450"/> <!-- SCK trunk -->
+          <line x1="630" y1="510" x2="330" y2="510"/> <!-- SDO trunk -->
+        </g>
+        <g stroke="var(--copper)" fill="none" stroke-width="1.6">
+          <line x1="360" y1="390" x2="300" y2="390"/>
+          <line x1="360" y1="390" x2="360" y2="770"/>
+          <line x1="360" y1="770" x2="300" y2="770"/>
+
+          <line x1="345" y1="450" x2="300" y2="450"/>
+          <line x1="345" y1="450" x2="345" y2="690"/>
+          <line x1="345" y1="690" x2="300" y2="690"/>
+
+          <line x1="330" y1="510" x2="300" y2="510"/>
+          <line x1="330" y1="510" x2="330" y2="810"/>
+          <line x1="330" y1="810" x2="300" y2="810"/>
+        </g>
+        <g fill="var(--copper)">
+          <circle cx="360" cy="390" r="3"/>
+          <circle cx="345" cy="450" r="3"/>
+          <circle cx="330" cy="510" r="3"/>
+        </g>
+
+        <!-- Touch-only lines: T_CS, T_IRQ -->
+        <g stroke="var(--violet)" fill="none" stroke-width="1.6">
+          <line x1="630" y1="630" x2="315" y2="630"/>
+          <line x1="315" y1="630" x2="315" y2="730"/>
+          <line x1="315" y1="730" x2="300" y2="730"/>
+
+          <line x1="630" y1="750" x2="325" y2="750"/>
+          <line x1="325" y1="750" x2="325" y2="850"/>
+          <line x1="325" y1="850" x2="300" y2="850"/>
+        </g>
 
         <!-- Left pin ticks + labels (on Teensy edge) -->
         <g font-family="IBM Plex Mono, ui-monospace, monospace" font-size="12.5">
           <g fill="var(--text)">
-            <text x="622" y="146" text-anchor="end">5</text>
-            <text x="622" y="206" text-anchor="end">6</text>
-            <text x="622" y="266" text-anchor="end">8</text>
-            <text x="622" y="326" text-anchor="end">9</text>
-            <text x="622" y="386" text-anchor="end">10</text>
-            <text x="622" y="446" text-anchor="end">11</text>
-            <text x="622" y="506" text-anchor="end">12</text>
-            <text x="622" y="566" text-anchor="end" fill="var(--coral)">13</text>
+            <text x="622" y="146" text-anchor="end">0</text>
+            <text x="622" y="206" text-anchor="end">1</text>
+            <text x="622" y="266" text-anchor="end">2</text>
+            <text x="622" y="326" text-anchor="end">3</text>
+            <text x="622" y="386" text-anchor="end" fill="var(--coral)">11</text>
+            <text x="622" y="446" text-anchor="end" fill="var(--coral)">13</text>
+            <text x="622" y="506" text-anchor="end" fill="var(--coral)">12</text>
+            <text x="622" y="626" text-anchor="end">4</text>
+            <text x="622" y="746" text-anchor="end">5</text>
           </g>
           <g fill="var(--text-faint)" font-size="10.5">
-            <text x="622" y="160" text-anchor="end">TOUCH IRQ</text>
-            <text x="622" y="220" text-anchor="end">TOUCH CS</text>
-            <text x="622" y="280" text-anchor="end">RST</text>
-            <text x="622" y="340" text-anchor="end">DC</text>
-            <text x="622" y="400" text-anchor="end">CS</text>
-            <text x="622" y="460" text-anchor="end">MOSI</text>
-            <text x="622" y="520" text-anchor="end">MISO</text>
-            <text x="622" y="580" text-anchor="end" fill="var(--coral)">SCK &mdash; fixed pin</text>
-            <text x="622" y="644" text-anchor="end">LED (backlight) &mdash; N.C.</text>
+            <text x="622" y="160" text-anchor="end">CS</text>
+            <text x="622" y="220" text-anchor="end">RESET</text>
+            <text x="622" y="280" text-anchor="end">DC/RS</text>
+            <text x="622" y="340" text-anchor="end">LED &mdash; N.C. today</text>
+            <text x="622" y="400" text-anchor="end" fill="var(--coral)">SDI (MOSI) &mdash; fixed</text>
+            <text x="622" y="460" text-anchor="end" fill="var(--coral)">SCK &mdash; fixed</text>
+            <text x="622" y="520" text-anchor="end" fill="var(--coral)">SDO (MISO) &mdash; fixed</text>
+            <text x="622" y="640" text-anchor="end">T_CS</text>
+            <text x="622" y="760" text-anchor="end">T_IRQ</text>
           </g>
         </g>
 
-        <!-- ILI9341 + XPT2046 box -->
-        <rect x="40" y="110" width="260" height="500" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <!-- ILI9341 display box -->
+        <rect x="40" y="110" width="260" height="440" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
         <text x="56" y="132" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="var(--text)">Hosyond ILI9341</text>
-        <text x="56" y="148" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">320&times;240 SPI &middot; XPT2046 touch</text>
+        <text x="56" y="148" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">320&times;240 SPI display</text>
         <g font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-faint)" text-anchor="end">
-          <text x="284" y="154">T_IRQ</text>
-          <text x="284" y="214">T_CS</text>
-          <text x="284" y="274">RESET</text>
-          <text x="284" y="334">D/C</text>
-          <text x="284" y="394">CS</text>
-          <text x="284" y="454">SDI (MOSI)</text>
+          <text x="284" y="154">CS</text>
+          <text x="284" y="214">RESET</text>
+          <text x="284" y="274">DC/RS</text>
+          <text x="284" y="334">LED</text>
+          <text x="284" y="394">SDI (MOSI)</text>
+          <text x="284" y="454">SCK</text>
           <text x="284" y="514">SDO (MISO)</text>
-          <text x="284" y="574">SCK</text>
-          <text x="284" y="634">LED</text>
         </g>
-        <text x="56" y="590" font-size="9.5" fill="var(--text-faint)">SDI/SDO/SCK shared by display + touch</text>
-        <text x="56" y="602" font-size="9.5" fill="var(--text-faint)">(one SPI bus, separate CS per device)</text>
+        <text x="56" y="530" font-size="9.5" fill="var(--text-faint)">VCC &rarr; 3.3V &middot; GND &rarr; GND (below)</text>
+
+        <!-- XPT2046 touch box -->
+        <rect x="40" y="655" width="260" height="235" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="56" y="676" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="var(--text)">XPT2046 Touch</text>
+        <g font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-faint)" text-anchor="end">
+          <text x="284" y="694">T_CLK</text>
+          <text x="284" y="734">T_CS</text>
+          <text x="284" y="774">T_DIN</text>
+          <text x="284" y="814">T_DO</text>
+          <text x="284" y="854">T_IRQ</text>
+        </g>
+        <text x="56" y="866" font-size="9.5" fill="var(--text-faint)">T_CLK/T_DIN/T_DO tap the same SCK/SDI/SDO</text>
+        <text x="56" y="878" font-size="9.5" fill="var(--text-faint)">wires as the display (dots mark the taps)</text>
+
+        <!-- VCC / GND for display+touch -->
+        <line x1="230" y1="900" x2="230" y2="940" stroke="var(--text-faint)" stroke-width="1.4"/>
+        <text x="230" y="956" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">VCC &rarr; 3.3V &middot; GND &rarr; GND</text>
 
         <!-- ===== Teensy spine ===== -->
         <rect x="650" y="70" width="220" height="1110" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6"/>
@@ -436,17 +484,18 @@
 
         <!-- Power rails -->
         <g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">
-          <text x="760" y="1160" text-anchor="middle">3.3V &rarr; display VCC + backlight LED &middot; PCM5102 VIN</text>
-          <text x="760" y="1180" text-anchor="middle">GND &rarr; display GND &middot; PCM5102 GND &middot; encoder GND bus (common return)</text>
+          <text x="760" y="1160" text-anchor="middle">3.3V &rarr; display + touch VCC &middot; PCM5102 VIN</text>
+          <text x="760" y="1180" text-anchor="middle">GND &rarr; display + touch GND &middot; PCM5102 GND &middot; encoder GND bus (common return)</text>
         </g>
 
       </svg>
       <figcaption>
-        <span class="key"><span class="swatch" style="background:var(--copper)"></span>display + touch (SPI, pins 0-12)</span>
+        <span class="key"><span class="swatch" style="background:var(--copper)"></span>display, own pins (0-3) + shared SPI bus (11/12/13)</span>
+        <span class="key"><span class="swatch" style="background:var(--violet)"></span>touch, own pins (4, 5)</span>
         <span class="key"><span class="swatch" style="background:var(--teal)"></span>PCM5102 I2S (pins 18-23)</span>
-        <span class="key"><span class="swatch" style="background:var(--violet)"></span>EC11 encoders + push buttons</span>
         <span class="key"><span class="swatch" style="background:var(--coral)"></span>fixed-by-silicon exception pin</span>
-        &mdash; a filled dot marks an actual junction; crossing lines without a dot are not connected.
+        &mdash; a filled dot marks an actual junction (the shared SPI bus taps for T_CLK/T_DIN/T_DO); crossing lines
+        without a dot are not connected.
       </figcaption>
     </figure>
   </section>
@@ -455,18 +504,32 @@
     <h2>Reference tables</h2>
     <div class="table-grid">
       <div class="table-wrap">
-        <h3>Display + touch <span>&middot; pins 0&ndash;12, one exception</span></h3>
+        <h3>Display <span>&middot; silkscreen order</span></h3>
         <table>
-          <thead><tr><th>Pin</th><th>Signal</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Pin name</th><th>Teensy pin</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td class="pin">5</td><td>TFT_TOUCH_IRQ</td><td class="note">XPT2046 pen-down interrupt.</td></tr>
-            <tr><td class="pin">6</td><td>TFT_TOUCH_CS</td><td class="note">XPT2046 chip select (own CS, shares the SPI bus).</td></tr>
-            <tr><td class="pin">8</td><td>TFT_RST</td><td class="note">Display reset.</td></tr>
-            <tr><td class="pin">9</td><td>TFT_DC</td><td class="note">Data/command select.</td></tr>
-            <tr><td class="pin">10</td><td>TFT_CS</td><td class="note">ILI9341 chip select.</td></tr>
-            <tr><td class="pin">11</td><td>TFT_MOSI</td><td class="note">SPI0 data out (SDI on the panel).</td></tr>
-            <tr><td class="pin">12</td><td>TFT_MISO</td><td class="note">SPI0 data in (SDO on the panel).</td></tr>
-            <tr><td class="pin exception">13</td><td>TFT_SCK</td><td class="note">SPI0 clock &mdash; Teensy 4.1's fixed hardware SPI clock pin, the one pin that can't sit inside 0&ndash;12.</td></tr>
+            <tr><td>VCC</td><td class="pin">3.3V</td><td class="note">Power rail, not a GPIO.</td></tr>
+            <tr><td>GND</td><td class="pin">GND</td><td class="note">Power rail, not a GPIO.</td></tr>
+            <tr><td>CS</td><td class="pin">0</td><td class="note">ILI9341 chip select.</td></tr>
+            <tr><td>Reset</td><td class="pin">1</td><td class="note">Display reset.</td></tr>
+            <tr><td>DC/RS</td><td class="pin">2</td><td class="note">Data/command select.</td></tr>
+            <tr><td>SDI (MOSI)</td><td class="pin exception">11</td><td class="note">Hardware SPI0 MOSI &mdash; kept fixed so the display isn't bit-banged.</td></tr>
+            <tr><td>SCK</td><td class="pin exception">13</td><td class="note">Hardware SPI0 clock &mdash; the Teensy 4.1's only SPI0 clock pad.</td></tr>
+            <tr><td>LED</td><td class="pin">3</td><td class="note">Backlight. Not driven by this firmware &mdash; wire to 3.3V instead if you don't add code for it.</td></tr>
+            <tr><td>SDO (MISO)</td><td class="pin exception">12</td><td class="note">Hardware SPI0 MISO &mdash; kept fixed alongside SDI/SCK.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <h3>Touch control <span>&middot; silkscreen order</span></h3>
+        <table>
+          <thead><tr><th>Pin name</th><th>Teensy pin</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>T_CLK</td><td class="pin exception">13</td><td class="note">Same wire as display SCK &mdash; shared SPI bus, not a separate pin.</td></tr>
+            <tr><td>T_CS</td><td class="pin">4</td><td class="note">XPT2046 chip select &mdash; its own pin.</td></tr>
+            <tr><td>T_DIN</td><td class="pin exception">11</td><td class="note">Same wire as display SDI/MOSI &mdash; shared SPI bus.</td></tr>
+            <tr><td>T_DO</td><td class="pin exception">12</td><td class="note">Same wire as display SDO/MISO &mdash; shared SPI bus.</td></tr>
+            <tr><td>T_IRQ</td><td class="pin">5</td><td class="note">Touch pen-down interrupt &mdash; its own pin.</td></tr>
           </tbody>
         </table>
       </div>
@@ -513,22 +576,37 @@
   </section>
 
   <section>
-    <h2>Why two pins had to break the ranges</h2>
+    <h2>Why some pins couldn't follow strict order</h2>
     <div class="callout">
       <div>
-        <strong>Pin <code>13</code> (display SCK):</strong> the Teensy 4.1's hardware SPI0 clock line is
-        physically wired on the die to pin 13 only &mdash; there's no alternate pad that outputs it, so any SPI0
-        display always uses it. Every other display/touch signal (CS, DC, RST, MOSI, MISO, touch CS, touch IRQ)
-        fits inside 0&ndash;12 as requested.
+        <strong>SDI/SCK/SDO (pins 11/12/13):</strong> these are the Teensy 4.1's hardware SPI0 pins, fixed by
+        silicon &mdash; there's no alternate pad set. They could technically be bit-banged onto any of pins 0&ndash;12
+        via software SPI, but the ILI9341_t3n driver this project uses is built around hardware/DMA-driven SPI, and
+        a touchscreen groovebox UI needs that speed to stay responsive. Kept fixed rather than forced into strict
+        sequence for that reason.
+      </div>
+    </div>
+    <div class="callout">
+      <div>
+        <strong>T_CLK/T_DIN/T_DO:</strong> not separate pins at all &mdash; the XPT2046 touch controller shares the
+        display's SPI bus, so these three solder pads on the touch breakout get jumpered to the exact same
+        SDI/SCK/SDO wires as the display (marked with junction dots on the schematic), each with its own chip
+        select (<code>T_CS</code>) so the Teensy can address either device.
       </div>
     </div>
     <div class="callout">
       <div>
         <strong>Pin <code>7</code> (DAC DIN):</strong> the Teensy Audio Library's I2S output is built on the
-        chip's SAI1 peripheral, whose only TX data pad is pin 7 &mdash; same story, fixed by silicon, not a software
-        choice. BCLK (<code>21</code>), LRCLK (<code>20</code>), and the unused MCLK (<code>23</code>) are also
-        SAI1-fixed pins, and all three already land inside 18&ndash;23. XSMT (<code>22</code>), the only DAC signal
-        that's an ordinary GPIO, is placed inside the range too.
+        chip's SAI1 peripheral, whose only TX data pad is pin 7 &mdash; fixed by silicon, not a software choice.
+        BCLK (<code>21</code>) and LRCLK (<code>20</code>) are also SAI1-fixed pins and land inside 18&ndash;23 on
+        their own. XSMT (<code>22</code>), the only DAC signal that's an ordinary GPIO, is placed inside the range.
+      </div>
+    </div>
+    <div class="callout">
+      <div>
+        <strong>Spare pins:</strong> <code>6</code>, <code>8</code>, <code>9</code>, and <code>10</code> are free
+        in the display's 0&ndash;12 block, and <code>18</code>/<code>19</code> are free in the DAC's 18&ndash;23
+        block, for anything added later.
       </div>
     </div>
   </section>
