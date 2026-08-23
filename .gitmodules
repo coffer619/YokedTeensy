@@ -7,3 +7,6 @@
 [submodule "lib/ILI9488-alt"]
 	path = lib/ILI9488-alt
 	url = https://github.com/jaretburkett/ILI9488.git
+[submodule "microdexed-touch/MicroDexed-touch"]
+	path = microdexed-touch/MicroDexed-touch
+	url = https://codeberg.org/dcoredump/MicroDexed-touch.git
