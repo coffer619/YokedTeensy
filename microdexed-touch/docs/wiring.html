@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MicroDexed-touch Wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c1210;
+    --surface: #121a17;
+    --surface-2: #182220;
+    --border: #2a3733;
+    --border-soft: #1e2a26;
+    --text: #eaf2ee;
+    --text-dim: #93a9a0;
+    --text-faint: #5f746c;
+    --copper: #e2a05a;
+    --teal: #5fd0b0;
+    --violet: #b39cf0;
+    --coral: #f0836a;
+    --ground: #6d8378;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.55;
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 56px 32px 96px;
+  }
+
+  header.masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 44px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--copper);
+  }
+
+  h1 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-weight: 600;
+    font-size: clamp(28px, 4vw, 40px);
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  .masthead p {
+    margin: 0;
+    max-width: 66ch;
+    color: var(--text-dim);
+    font-size: 15px;
+  }
+
+  .status-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .chip {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    padding: 4px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    background: var(--surface);
+  }
+  .chip.hold { color: var(--coral); border-color: #5a3730; background: #1c1310; }
+
+  h2 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  h2::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  section { margin-bottom: 52px; }
+
+  figure {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  figure svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  figcaption {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--text-dim);
+    max-width: 90ch;
+  }
+
+  figcaption .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 16px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+  }
+  figcaption .swatch { width: 10px; height: 3px; display: inline-block; border-radius: 1px; }
+
+  .table-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 760px) {
+    .table-grid { grid-template-columns: 1fr; }
+  }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+  .table-wrap h3 {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .table-wrap h3 span { color: var(--text-faint); text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td {
+    text-align: left;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+  th {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+  td.pin { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--copper); }
+  td.pin.exception { color: var(--coral); }
+  tr:last-child td { border-bottom: none; }
+  td.note { color: var(--text-dim); white-space: normal; }
+
+  .callout {
+    display: flex;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--coral);
+    border-radius: 6px;
+    padding: 16px 18px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .callout:last-child { margin-bottom: 0; }
+  .callout strong { color: var(--text); }
+  .callout code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--teal);
+    font-size: 0.93em;
+  }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-faint);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow">MicroDexed-touch &middot; hardware reference</div>
+    <h1>Display, DAC &amp; Encoder Wiring</h1>
+    <p>Full wiring for the MicroDexed-touch build: a Hosyond 3.2&Prime; 320&times;240 ILI9341 SPI touch display
+      (XPT2046 touch controller), a PCM5102 I2S DAC, and two EC11 rotary encoders with push buttons, all on a
+      Teensy 4.1. The display is wired entirely on pins 0&ndash;12 and the DAC entirely on pins 18&ndash;23, except
+      for two pins the Teensy 4.1's silicon fixes in place and can't be moved &mdash; flagged in copper/coral
+      below.</p>
+    <div class="status-row">
+      <span class="chip">Teensy 4.1 &middot; teensy41 / PlatformIO</span>
+      <span class="chip hold">config.h updated to match &mdash; not yet flashed/tested</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Schematic</h2>
+    <figure>
+      <svg viewBox="0 0 1520 1220" role="img" aria-label="Wiring schematic: Teensy 4.1 center spine with the ILI9341 touch display on the left (pins 0-12, SCK on pin 13), and the PCM5102 DAC and two EC11 rotary encoders with push buttons on the right (DAC on pins 18-23 with DIN on pin 7).">
+
+        <!-- ===== LEFT: display + touch (pins 0-12, SCK exception at 13) ===== -->
+        <g stroke="var(--copper)" fill="none" stroke-width="1.6">
+          <line x1="630" y1="150" x2="300" y2="150"/>
+          <line x1="630" y1="210" x2="300" y2="210"/>
+          <line x1="630" y1="270" x2="300" y2="270"/>
+          <line x1="630" y1="330" x2="300" y2="330"/>
+          <line x1="630" y1="390" x2="300" y2="390"/>
+          <line x1="630" y1="450" x2="300" y2="450"/>
+          <line x1="630" y1="510" x2="300" y2="510"/>
+          <line x1="630" y1="570" x2="300" y2="570"/>
+        </g>
+        <line x1="630" y1="630" x2="560" y2="630" stroke="var(--text-faint)" stroke-width="1.4" stroke-dasharray="4 4"/>
+        <circle cx="556" cy="630" r="4" fill="none" stroke="var(--text-faint)" stroke-width="1.4"/>
+
+        <!-- Left pin ticks + labels (on Teensy edge) -->
+        <g font-family="IBM Plex Mono, ui-monospace, monospace" font-size="12.5">
+          <g fill="var(--text)">
+            <text x="622" y="146" text-anchor="end">5</text>
+            <text x="622" y="206" text-anchor="end">6</text>
+            <text x="622" y="266" text-anchor="end">8</text>
+            <text x="622" y="326" text-anchor="end">9</text>
+            <text x="622" y="386" text-anchor="end">10</text>
+            <text x="622" y="446" text-anchor="end">11</text>
+            <text x="622" y="506" text-anchor="end">12</text>
+            <text x="622" y="566" text-anchor="end" fill="var(--coral)">13</text>
+          </g>
+          <g fill="var(--text-faint)" font-size="10.5">
+            <text x="622" y="160" text-anchor="end">TOUCH IRQ</text>
+            <text x="622" y="220" text-anchor="end">TOUCH CS</text>
+            <text x="622" y="280" text-anchor="end">RST</text>
+            <text x="622" y="340" text-anchor="end">DC</text>
+            <text x="622" y="400" text-anchor="end">CS</text>
+            <text x="622" y="460" text-anchor="end">MOSI</text>
+            <text x="622" y="520" text-anchor="end">MISO</text>
+            <text x="622" y="580" text-anchor="end" fill="var(--coral)">SCK &mdash; fixed pin</text>
+            <text x="622" y="644" text-anchor="end">LED (backlight) &mdash; N.C.</text>
+          </g>
+        </g>
+
+        <!-- ILI9341 + XPT2046 box -->
+        <rect x="40" y="110" width="260" height="500" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="56" y="132" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="var(--text)">Hosyond ILI9341</text>
+        <text x="56" y="148" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">320&times;240 SPI &middot; XPT2046 touch</text>
+        <g font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-faint)" text-anchor="end">
+          <text x="284" y="154">T_IRQ</text>
+          <text x="284" y="214">T_CS</text>
+          <text x="284" y="274">RESET</text>
+          <text x="284" y="334">D/C</text>
+          <text x="284" y="394">CS</text>
+          <text x="284" y="454">SDI (MOSI)</text>
+          <text x="284" y="514">SDO (MISO)</text>
+          <text x="284" y="574">SCK</text>
+          <text x="284" y="634">LED</text>
+        </g>
+        <text x="56" y="590" font-size="9.5" fill="var(--text-faint)">SDI/SDO/SCK shared by display + touch</text>
+        <text x="56" y="602" font-size="9.5" fill="var(--text-faint)">(one SPI bus, separate CS per device)</text>
+
+        <!-- ===== Teensy spine ===== -->
+        <rect x="650" y="70" width="220" height="1110" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6"/>
+        <text x="760" y="45" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="600" fill="var(--text)">TEENSY 4.1</text>
+        <text x="760" y="63" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">teensy41 &middot; framework = arduino</text>
+
+        <!-- ===== RIGHT TOP: PCM5102 DAC (pins 18-23, DIN exception at 7) ===== -->
+        <g stroke="var(--teal)" fill="none" stroke-width="1.6">
+          <line x1="870" y1="150" x2="1000" y2="150"/>
+          <line x1="870" y1="210" x2="1000" y2="210"/>
+          <line x1="870" y1="270" x2="1000" y2="270"/>
+          <line x1="870" y1="330" x2="1000" y2="330"/>
+          <line x1="870" y1="390" x2="1000" y2="390"/>
+        </g>
+        <line x1="870" y1="390" x2="1000" y2="390" stroke="var(--text-faint)" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+        <g font-family="IBM Plex Mono, ui-monospace, monospace" font-size="12.5">
+          <g fill="var(--text)">
+            <text x="878" y="146" fill="var(--coral)">7</text>
+            <text x="878" y="206">20</text>
+            <text x="878" y="266">21</text>
+            <text x="878" y="326">22</text>
+            <text x="878" y="386">23</text>
+          </g>
+          <g fill="var(--text-faint)" font-size="10.5">
+            <text x="878" y="160" fill="var(--coral)">DIN &mdash; fixed pin</text>
+            <text x="878" y="220">LRCK</text>
+            <text x="878" y="280">BCK</text>
+            <text x="878" y="340">XSMT (mute)</text>
+            <text x="878" y="400">SCK/MCLK &mdash; N.C.</text>
+          </g>
+        </g>
+
+        <!-- PCM5102 box -->
+        <rect x="1000" y="110" width="330" height="330" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="1016" y="132" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="var(--text)">PCM5102 &mdash; I2S DAC Out</text>
+        <g font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--text-faint)">
+          <text x="1016" y="154">DIN</text>
+          <text x="1016" y="214">LCK</text>
+          <text x="1016" y="274">BCK</text>
+          <text x="1016" y="334">XMT (XSMT)</text>
+          <text x="1016" y="394">SCK</text>
+        </g>
+        <text x="1016" y="418" font-size="9.5" fill="var(--text-faint)">FMT / DEMP / FLT &rarr; GND (strapped on module)</text>
+        <text x="1016" y="432" font-size="9.5" fill="var(--text-faint)">SCK &rarr; GND (internal PLL) &mdash; MCLK left N.C.</text>
+
+        <!-- ===== RIGHT BOTTOM: 2x EC11 encoders w/ push (not range-constrained) ===== -->
+        <g stroke="var(--violet)" fill="none" stroke-width="1.6">
+          <line x1="870" y1="500" x2="1000" y2="500"/>
+          <line x1="870" y1="560" x2="1000" y2="560"/>
+          <line x1="870" y1="620" x2="1000" y2="620"/>
+          <line x1="870" y1="700" x2="1000" y2="700"/>
+          <line x1="870" y1="760" x2="1000" y2="760"/>
+          <line x1="870" y1="820" x2="1000" y2="820"/>
+        </g>
+
+        <g font-family="IBM Plex Mono, ui-monospace, monospace" font-size="12.5" fill="var(--text)">
+          <text x="878" y="496">28</text>
+          <text x="878" y="556">29</text>
+          <text x="878" y="616">25</text>
+          <text x="878" y="696">32</text>
+          <text x="878" y="756">31</text>
+          <text x="878" y="816">30</text>
+        </g>
+        <g font-family="IBM Plex Mono, ui-monospace, monospace" font-size="10.5" fill="var(--text-faint)">
+          <text x="878" y="510">ENC_R A</text>
+          <text x="878" y="570">ENC_R B</text>
+          <text x="878" y="630">BUT_R (push)</text>
+          <text x="878" y="710">ENC_L A</text>
+          <text x="878" y="770">ENC_L B</text>
+          <text x="878" y="830">BUT_L (push)</text>
+        </g>
+
+        <!-- shared GND bus for encoders -->
+        <line x1="1290" y1="500" x2="1290" y2="820" stroke="var(--ground)" stroke-width="1.6"/>
+
+        <!-- Right encoder box -->
+        <rect x="1000" y="470" width="330" height="180" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="1016" y="492" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="var(--text)">EC11 &mdash; Right Encoder</text>
+        <text x="1016" y="508" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--text-faint)">select / value &middot; push = confirm</text>
+        <g>
+          <line x1="1000" y1="500" x2="1022" y2="500" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="1022" cy="500" r="3.5" fill="var(--violet)"/>
+          <line x1="1038" y1="500" x2="1290" y2="500" stroke="var(--ground)" stroke-width="0" opacity="0"/>
+          <text x="1036" y="524" font-size="10" fill="var(--text-dim)">CLK</text>
+        </g>
+        <g>
+          <line x1="1000" y1="560" x2="1022" y2="560" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="1022" cy="560" r="3.5" fill="var(--violet)"/>
+          <text x="1036" y="584" font-size="10" fill="var(--text-dim)">DT</text>
+        </g>
+        <g>
+          <line x1="1000" y1="620" x2="1022" y2="620" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="1022" cy="620" r="3.5" fill="var(--violet)"/>
+          <line x1="1038" y1="620" x2="1290" y2="620" stroke="var(--ground)" stroke-width="1.3"/>
+          <circle cx="1290" cy="620" r="3" fill="var(--ground)"/>
+          <text x="1036" y="644" font-size="10" fill="var(--text-dim)">SW (to GND bus)</text>
+        </g>
+
+        <!-- Left encoder box -->
+        <rect x="1000" y="670" width="330" height="180" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
+        <text x="1016" y="692" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="var(--text)">EC11 &mdash; Left Encoder</text>
+        <text x="1016" y="708" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--text-faint)">menu / back &middot; push = home</text>
+        <g>
+          <line x1="1000" y1="700" x2="1022" y2="700" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="1022" cy="700" r="3.5" fill="var(--violet)"/>
+          <text x="1036" y="724" font-size="10" fill="var(--text-dim)">CLK</text>
+        </g>
+        <g>
+          <line x1="1000" y1="760" x2="1022" y2="760" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="1022" cy="760" r="3.5" fill="var(--violet)"/>
+          <text x="1036" y="784" font-size="10" fill="var(--text-dim)">DT</text>
+        </g>
+        <g>
+          <line x1="1000" y1="820" x2="1022" y2="820" stroke="var(--violet)" stroke-width="1.6"/>
+          <circle cx="1022" cy="820" r="3.5" fill="var(--violet)"/>
+          <line x1="1038" y1="820" x2="1290" y2="820" stroke="var(--ground)" stroke-width="1.3"/>
+          <circle cx="1290" cy="820" r="3" fill="var(--ground)"/>
+          <text x="1036" y="844" font-size="10" fill="var(--text-dim)">SW (to GND bus)</text>
+        </g>
+
+        <!-- bus exits to ground symbol -->
+        <line x1="1290" y1="820" x2="1290" y2="836" stroke="var(--ground)" stroke-width="1.6"/>
+        <g transform="translate(1290,836)" stroke="var(--ground)" stroke-width="1.6">
+          <line x1="0" y1="0" x2="0" y2="8"/>
+          <line x1="-9" y1="8" x2="9" y2="8"/>
+          <line x1="-6" y1="12" x2="6" y2="12"/>
+          <line x1="-3" y1="16" x2="3" y2="16"/>
+        </g>
+        <text x="1290" y="872" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--ground)">GND (any Teensy GND pin)</text>
+        <text x="1000" y="900" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--text-faint)">Encoder A/B pins use internal pull-ups (INPUT_PULLUP) &mdash; no external resistors needed.</text>
+        <text x="1000" y="914" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--text-faint)">Encoder + (VCC) leg not connected &mdash; these EC11 modules have no onboard LED to power.</text>
+
+        <!-- Power rails -->
+        <g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">
+          <text x="760" y="1160" text-anchor="middle">3.3V &rarr; display VCC + backlight LED &middot; PCM5102 VIN</text>
+          <text x="760" y="1180" text-anchor="middle">GND &rarr; display GND &middot; PCM5102 GND &middot; encoder GND bus (common return)</text>
+        </g>
+
+      </svg>
+      <figcaption>
+        <span class="key"><span class="swatch" style="background:var(--copper)"></span>display + touch (SPI, pins 0-12)</span>
+        <span class="key"><span class="swatch" style="background:var(--teal)"></span>PCM5102 I2S (pins 18-23)</span>
+        <span class="key"><span class="swatch" style="background:var(--violet)"></span>EC11 encoders + push buttons</span>
+        <span class="key"><span class="swatch" style="background:var(--coral)"></span>fixed-by-silicon exception pin</span>
+        &mdash; a filled dot marks an actual junction; crossing lines without a dot are not connected.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Reference tables</h2>
+    <div class="table-grid">
+      <div class="table-wrap">
+        <h3>Display + touch <span>&middot; pins 0&ndash;12, one exception</span></h3>
+        <table>
+          <thead><tr><th>Pin</th><th>Signal</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">5</td><td>TFT_TOUCH_IRQ</td><td class="note">XPT2046 pen-down interrupt.</td></tr>
+            <tr><td class="pin">6</td><td>TFT_TOUCH_CS</td><td class="note">XPT2046 chip select (own CS, shares the SPI bus).</td></tr>
+            <tr><td class="pin">8</td><td>TFT_RST</td><td class="note">Display reset.</td></tr>
+            <tr><td class="pin">9</td><td>TFT_DC</td><td class="note">Data/command select.</td></tr>
+            <tr><td class="pin">10</td><td>TFT_CS</td><td class="note">ILI9341 chip select.</td></tr>
+            <tr><td class="pin">11</td><td>TFT_MOSI</td><td class="note">SPI0 data out (SDI on the panel).</td></tr>
+            <tr><td class="pin">12</td><td>TFT_MISO</td><td class="note">SPI0 data in (SDO on the panel).</td></tr>
+            <tr><td class="pin exception">13</td><td>TFT_SCK</td><td class="note">SPI0 clock &mdash; Teensy 4.1's fixed hardware SPI clock pin, the one pin that can't sit inside 0&ndash;12.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <h3>PCM5102 DAC <span>&middot; pins 18&ndash;23, one exception</span></h3>
+        <table>
+          <thead><tr><th>Pin</th><th>Signal</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="pin exception">7</td><td>DIN</td><td class="note">I2S data out &mdash; the Teensy 4.1's only SAI1 TX pin, fixed by the chip, the one pin that can't sit inside 18&ndash;23.</td></tr>
+            <tr><td class="pin">20</td><td>LRCK</td><td class="note">Word clock (SAI1 fixed pin, already inside range).</td></tr>
+            <tr><td class="pin">21</td><td>BCK</td><td class="note">Bit clock (SAI1 fixed pin, already inside range).</td></tr>
+            <tr><td class="pin">22</td><td>XSMT (mute)</td><td class="note">Soft-mute control &mdash; ordinary GPIO, freely placed inside range.</td></tr>
+            <tr><td class="pin">23</td><td>SCK / MCLK</td><td class="note">Not connected &mdash; module's SCK pin grounded, uses internal PLL.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="table-grid" style="margin-top:24px">
+      <div class="table-wrap">
+        <h3>EC11 encoders <span>&middot; 6 pins, unconstrained</span></h3>
+        <table>
+          <thead><tr><th>Pin</th><th>Signal</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">25</td><td>BUT_R (push)</td><td class="note">Right encoder push &mdash; select/confirm.</td></tr>
+            <tr><td class="pin">28</td><td>ENC_R_A (CLK)</td><td class="note">Right encoder quadrature A.</td></tr>
+            <tr><td class="pin">29</td><td>ENC_R_B (DT)</td><td class="note">Right encoder quadrature B.</td></tr>
+            <tr><td class="pin">30</td><td>BUT_L (push)</td><td class="note">Left encoder push &mdash; menu/home.</td></tr>
+            <tr><td class="pin">31</td><td>ENC_L_B (DT)</td><td class="note">Left encoder quadrature B.</td></tr>
+            <tr><td class="pin">32</td><td>ENC_L_A (CLK)</td><td class="note">Left encoder quadrature A.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <h3>Power &amp; ground <span>&middot; shared rails</span></h3>
+        <table>
+          <thead><tr><th>Rail</th><th>Goes to</th></tr></thead>
+          <tbody>
+            <tr><td class="pin">3.3V</td><td class="note">Display VCC + LED (backlight, no dimming pin), PCM5102 VIN.</td></tr>
+            <tr><td class="pin">GND</td><td class="note">Display GND, PCM5102 GND, and the common return for both encoders' SW/A/B (internal pull-ups do the rest).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why two pins had to break the ranges</h2>
+    <div class="callout">
+      <div>
+        <strong>Pin <code>13</code> (display SCK):</strong> the Teensy 4.1's hardware SPI0 clock line is
+        physically wired on the die to pin 13 only &mdash; there's no alternate pad that outputs it, so any SPI0
+        display always uses it. Every other display/touch signal (CS, DC, RST, MOSI, MISO, touch CS, touch IRQ)
+        fits inside 0&ndash;12 as requested.
+      </div>
+    </div>
+    <div class="callout">
+      <div>
+        <strong>Pin <code>7</code> (DAC DIN):</strong> the Teensy Audio Library's I2S output is built on the
+        chip's SAI1 peripheral, whose only TX data pad is pin 7 &mdash; same story, fixed by silicon, not a software
+        choice. BCLK (<code>21</code>), LRCLK (<code>20</code>), and the unused MCLK (<code>23</code>) are also
+        SAI1-fixed pins, and all three already land inside 18&ndash;23. XSMT (<code>22</code>), the only DAC signal
+        that's an ordinary GPIO, is placed inside the range too.
+      </div>
+    </div>
+  </section>
+
+  <footer>MicroDexed-touch &middot; hardware wiring reference &middot; config.h updated to match</footer>
+
+</div>
+</body>
+</html>

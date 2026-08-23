@@ -11,26 +11,34 @@ and built for this hardware:
 - 2x EC11 rotary encoders with push button
 
 This matches MicroDexed-touch's own reference hardware almost exactly, so
-the stock [`config.h`](MicroDexed-touch/MicroDexed-touch/config.h) pinout
-should work with little or no change:
+only pin numbers needed remapping. [`config.h`](MicroDexed-touch/MicroDexed-touch/config.h)
+has been re-pinned so the **display lives entirely on pins 0–12** and the
+**DAC entirely on pins 18–23**, except for two pins the Teensy 4.1's
+silicon fixes in place (SPI clock = 13, I2S data-out = 7) — see
+[`docs/wiring.html`](docs/wiring.html) for the full diagram and the
+reasoning behind those two exceptions.
 
 | Signal | Pin | Notes |
 |---|---|---|
-| TFT_DC | 37 | |
-| TFT_CS | 41 | |
-| TFT_RST | 24 | |
-| TFT_SCK | 27 | |
-| TFT_MISO | 39 | |
-| TFT_MOSI | 26 | |
-| TFT_TOUCH_IRQ | 33 | XPT2046 |
-| TFT_TOUCH_CS | 38 | XPT2046 |
+| TFT_TOUCH_IRQ | 5 | XPT2046 |
+| TFT_TOUCH_CS | 6 | XPT2046 |
+| TFT_RST | 8 | |
+| TFT_DC | 9 | |
+| TFT_CS | 10 | |
+| TFT_MOSI | 11 | |
+| TFT_MISO | 12 | |
+| TFT_SCK | 13 | fixed hardware SPI0 clock pin — the one exception to 0–12 |
+| DAC DIN | 7 | fixed hardware I2S data-out pin — the one exception to 18–23 |
+| DAC LRCK | 20 | |
+| DAC BCK | 21 | |
+| PCM5102_MUTE_PIN (XSMT) | 22 | |
+| DAC SCK/MCLK | 23 | not connected — module's SCK strapped to GND (internal PLL) |
 | ENC_L_PIN_A / ENC_L_PIN_B | 32 / 31 | Left encoder (menu/back) |
 | BUT_L_PIN | 30 | Left encoder push |
 | ENC_R_PIN_A / ENC_R_PIN_B | 28 / 29 | Right encoder (select/value) |
 | BUT_R_PIN | 25 | Right encoder push |
-| PCM5102_MUTE_PIN | 34 | XSMT soft-mute |
-| SDCARD_TEENSY_* | built-in SD / 11 / 13 | Teensy 4.1 onboard microSD |
-| SDCARD_AUDIO_* | 10 / 7 / 14 | optional external serial flash for samples |
+| SDCARD_TEENSY_* | built-in SD | Teensy 4.1 onboard microSD |
+| SDCARD_AUDIO_* | unused | only applies to the legacy PJRC Audio Shield SD slot; not used with `I2S_AUDIO_ONLY` |
 
 `I2S_AUDIO_ONLY` is already defined for the PCM5102 path (no I2C codec
 control needed — same as the main synth project).
