@@ -22,7 +22,7 @@ the reasoning behind each exception.
 
 | Pin name | Teensy pin | Notes |
 |---|---|---|
-| VCC | **5V** | display + touch power rail — this module's onboard 3.3V regulator needs 5V in; wiring it to Teensy 3.3V leaves the panel unpowered even though the backlight (wired separately) still lights |
+| VCC | 3.3V | display + touch power rail |
 | GND | GND | display + touch ground rail |
 | CS (`TFT_CS`) | 2 | |
 | Reset (`TFT_RST`) | 3 | |
@@ -99,8 +99,14 @@ guide.
 
 - [x] Builds and flashes successfully with `platform = teensy@4.17` +
       `upload_protocol = teensy-gui`.
-- [x] Display confirmed working on real hardware (VCC on 5V, SDI/SDO
+- [x] Display confirmed working on real hardware (VCC on 3.3V, SDI/SDO
       un-swapped, CS/RST/DC clear of the Serial1-claimed pins 0/1).
+- [x] Touch confirmed non-functional at the hardware level (XPT2046 raw
+      x/y/z readings are static at 0/0/4095 regardless of input, across a
+      60-second sample, with every digital SPI signal individually
+      verified correct) — looks like a defective touch overlay/controller
+      on this board, not a wiring issue. Treat as a hardware return, not
+      something to keep debugging in software.
 - [ ] Get a microSD card (FAT32) with the project's bank/voice/drum-sample
       content on it — without one, Dexed instances show `ERROR` for
       bank/voice and have 0 polyphony (nothing to play). See the `addon/`

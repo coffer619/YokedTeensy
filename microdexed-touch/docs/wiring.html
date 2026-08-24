@@ -238,6 +238,7 @@
     <div class="status-row">
       <span class="chip">Teensy 4.1 &middot; teensy41 / PlatformIO</span>
       <span class="chip">Display confirmed working on real hardware</span>
+      <span class="chip hold">Touch confirmed dead (hardware defect, not wiring)</span>
       <span class="chip hold">No SD card yet &mdash; Dexed instances show ERROR / 0 polyphony</span>
       <span class="chip hold">Encoders not wired yet</span>
     </div>
@@ -334,8 +335,7 @@
         </g>
         <text x="56" y="530" font-size="9.5" fill="var(--text-faint)">LED &rarr; 3.3V directly (not a GPIO &mdash;</text>
         <text x="56" y="542" font-size="9.5" fill="var(--text-faint)">this firmware never drives a backlight pin)</text>
-        <text x="56" y="558" font-size="9.5" fill="var(--coral)">VCC &rarr; 5V, NOT 3.3V &mdash; this module's onboard</text>
-        <text x="56" y="570" font-size="9.5" fill="var(--coral)">regulator needs 5V in (GND &rarr; GND, below)</text>
+        <text x="56" y="558" font-size="9.5" fill="var(--text-faint)">VCC &rarr; 3.3V &middot; GND &rarr; GND (below)</text>
 
         <!-- XPT2046 touch box -->
         <rect x="40" y="655" width="260" height="235" rx="6" fill="var(--surface-2)" stroke="var(--border)"/>
@@ -351,7 +351,7 @@
         <text x="56" y="878" font-size="9.5" fill="var(--text-faint)">wires as the display (dots mark the taps)</text>
 
         <!-- Touch shares the display's own VCC/GND -- one combo PCB, one power rail -->
-        <text x="230" y="920" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">shares the display's VCC (5V) / GND above</text>
+        <text x="230" y="920" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">shares the display's VCC (3.3V) / GND above</text>
         <text x="230" y="936" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">&mdash; one combo board, one power rail</text>
 
         <!-- ===== Teensy spine ===== -->
@@ -512,14 +512,14 @@
         <table>
           <thead><tr><th>Pin name</th><th>Teensy pin</th><th>Notes</th></tr></thead>
           <tbody>
-            <tr><td>VCC</td><td class="pin exception">5V</td><td class="note">Power rail, not a GPIO. <strong>Not 3.3V</strong> &mdash; this module's onboard regulator needs 5V in; on 3.3V the panel stayed dead while the (separately wired) backlight still lit.</td></tr>
+            <tr><td>VCC</td><td class="pin">3.3V</td><td class="note">Power rail, not a GPIO.</td></tr>
             <tr><td>GND</td><td class="pin">GND</td><td class="note">Power rail, not a GPIO.</td></tr>
             <tr><td>CS</td><td class="pin">2</td><td class="note">ILI9341 chip select.</td></tr>
             <tr><td>Reset</td><td class="pin">3</td><td class="note">Display reset.</td></tr>
             <tr><td>DC/RS</td><td class="pin">4</td><td class="note">Data/command select.</td></tr>
             <tr><td>SDI (MOSI)</td><td class="pin exception">11</td><td class="note">Hardware SPI0 MOSI &mdash; kept fixed so the display isn't bit-banged. Direction is Teensy&rarr;display; swapping with SDO leaves the panel dark too.</td></tr>
             <tr><td>SCK</td><td class="pin exception">13</td><td class="note">Hardware SPI0 clock &mdash; the Teensy 4.1's only SPI0 clock pad.</td></tr>
-            <tr><td>LED</td><td class="pin">3.3V</td><td class="note">Backlight. Wired straight to the power rail, not a GPIO &mdash; this firmware never drives a backlight pin in software. (Separate pin from VCC above &mdash; this one really is 3.3V.)</td></tr>
+            <tr><td>LED</td><td class="pin">3.3V</td><td class="note">Backlight. Wired straight to the power rail, not a GPIO &mdash; this firmware never drives a backlight pin in software.</td></tr>
             <tr><td>SDO (MISO)</td><td class="pin exception">12</td><td class="note">Hardware SPI0 MISO &mdash; kept fixed alongside SDI/SCK. Direction is display&rarr;Teensy.</td></tr>
           </tbody>
         </table>
@@ -571,8 +571,7 @@
         <table>
           <thead><tr><th>Rail</th><th>Goes to</th></tr></thead>
           <tbody>
-            <tr><td class="pin">5V</td><td class="note">Display + touch VCC only &mdash; this module's onboard regulator needs it, not 3.3V.</td></tr>
-            <tr><td class="pin">3.3V</td><td class="note">LED (backlight, no dimming pin), PCM5102 VIN.</td></tr>
+            <tr><td class="pin">3.3V</td><td class="note">Display + touch VCC, LED (backlight, no dimming pin), PCM5102 VIN.</td></tr>
             <tr><td class="pin">GND</td><td class="note">Display + touch GND, PCM5102 GND, and the common return for both encoders' SW/A/B (internal pull-ups do the rest).</td></tr>
           </tbody>
         </table>
@@ -595,20 +594,24 @@
     </div>
     <div class="callout">
       <div>
-        <strong>Display VCC needs 5V, not 3.3V:</strong> this Hosyond-style combo board's onboard regulator (which
-        feeds the ILI9341 controller itself) expects 5V in. Wiring VCC to the Teensy's 3.3V rail left the panel
-        completely unpowered while the separately-wired backlight LED still lit fine &mdash; the second bring-up
-        bug, and why "the screen is backlit" doesn't actually confirm the panel is working.
-      </div>
-    </div>
-    <div class="callout">
-      <div>
         <strong>SDI/SCK/SDO (pins 11/12/13):</strong> these are the Teensy 4.1's hardware SPI0 pins, fixed by
         silicon &mdash; there's no alternate pad set. They could technically be bit-banged onto any of pins 0&ndash;12
         via software SPI, but the ILI9341_t3n driver this project uses is built around hardware/DMA-driven SPI, and
         a touchscreen groovebox UI needs that speed to stay responsive. Kept fixed rather than forced into strict
         sequence for that reason. (SDI and SDO are directional &mdash; Teensy&rarr;display and display&rarr;Teensy
-        respectively; swapping them was the third bring-up bug.)
+        respectively; swapping them was the second bring-up bug &mdash; display powered and backlit, but nothing
+        ever rendered, alongside the pin-0/1 conflict above.)
+      </div>
+    </div>
+    <div class="callout">
+      <div>
+        <strong>Touch doesn't work &mdash; confirmed hardware defect, not wiring:</strong> every digital signal to
+        the XPT2046 (T_CS, T_IRQ, T_CLK, T_DIN, T_DO) has been individually wiring-verified, yet raw touch readings
+        stay static at <code>x=0 y=0 z=4095</code> across a 60-second sample regardless of input. That pattern is
+        what the driver's <code>z = z1 + 4095 - z2</code> math produces when every SPI byte back from the chip is
+        literally <code>0x00</code> &mdash; i.e. the chip isn't producing a signal at all. Likely a defective touch
+        overlay/controller on this specific board (no accessible FPC connector to reseat); treat as a hardware
+        return, not something to keep rewiring.
       </div>
     </div>
     <div class="callout">
