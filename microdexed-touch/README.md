@@ -134,14 +134,37 @@ guide.
       diagnosis, not the board.)
 - [x] Audio clicking / poor quality fixed by moving the PCM5102 onto its
       own power rail, off the display's 3.3V — see the power note above.
-- [ ] Get a microSD card (FAT32) with the project's bank/voice/drum-sample
-      content on it — without one, Dexed instances show `ERROR` for
-      bank/voice and have 0 polyphony (nothing to play). Copy the whole
-      contents of `MicroDexed-touch/addon/SD/` (100 `.syx` banks, DRUMS,
-      PERFORMANCE — ~14MB) to the card root.
+- [x] microSD card loaded and working — the `ERROR` bank/voice names are
+      gone. Card is FAT32 with the contents of
+      `MicroDexed-touch/addon/SD/` (100 `.syx` banks, DRUMS, PERFORMANCE
+      — ~14MB) copied to the **card root**, i.e. `/DEXED`, `/DRUMS`,
+      `/PERFORMANCE` at top level, not nested inside an `SD/` folder.
+      Note: this PC has no card reader, so the card has to be written
+      elsewhere (or via a temporary MTP firmware — see below).
 - [ ] Decide on `progmem` vs `flashmem` build (whether an external SPI flash
       chip gets added for the full sample library).
-- [ ] Wire up the two EC11 encoders per the pin table above and verify menu
-      navigation.
-- [ ] Once an SD card + encoders are in, turn `DEBUG` back off in
-      `config.h` if the serial logging is no longer needed.
+- [ ] Wire up the two encoders per the pin table above and verify menu
+      navigation. **This is the remaining blocker for actually using the
+      synth** — menu scrolling and nearly all parameter editing (volume
+      included) are encoder-only; touch covers just the virtual keyboard
+      and a few dedicated screens. Going with KY-040 breakout modules,
+      since bare EC11 pins bend on breadboard insertion (see the encoder
+      note above).
+- [ ] Once the encoders are in, turn `DEBUG` back off in `config.h` if the
+      serial logging is no longer needed.
+
+### Loading the SD card without a card reader
+
+This PC has no SD card reader, and MicroDexed-touch does not expose the
+card over USB — Teensyduino has no USB mass-storage device mode, so a card
+sitting in the Teensy is invisible to the host. If the card ever needs
+rewriting and no reader is available, there is a prebuilt workaround: a
+throwaway MTP firmware that presents the built-in SD slot to the PC as a
+portable device in Explorer. Flash it, copy files, then flash
+MicroDexed-touch back over it.
+
+It needs [MTP_Teensy](https://github.com/KurtE/MTP_Teensy) plus one local
+patch: `src/MTP_USBFS_Callbacks.cpp` must be stubbed out, since it targets
+USB *host* filesystems and needs a newer `USBHost_t36` than Teensyduino
+1.57 ships. Nothing else in the library references its symbols, so blanking
+the file is safe.
