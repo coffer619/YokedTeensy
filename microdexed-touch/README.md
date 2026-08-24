@@ -59,6 +59,15 @@ full debugging trail). Pin `6` is also skipped, reserved for
 Spare pins left free: `6`, `9`, `10` (display block) and `18`, `19` (DAC
 block).
 
+One non-obvious dependency: the *original* reference `config.h` had the
+display itself on pins 26/27/39 — that's the Teensy 4.1's `SPI1`
+peripheral's default pinout, not `SPI`/SPI0's 11/12/13. Display and touch
+were originally paired on `SPI1` together. Moving the display to SPI0
+(for this 0–12 layout) required also telling `touch.begin()` to use
+`SPI` explicitly (it defaults to `SPI1` otherwise) — see the submodule's
+`touch.begin(SPI)` fix. If either the display or touch pins ever move to
+a different SPI bus again, both need to agree on which one.
+
 `I2S_AUDIO_ONLY` is already defined for the PCM5102 path (no I2C codec
 control needed — same as the main synth project).
 
@@ -101,12 +110,16 @@ guide.
       `upload_protocol = teensy-gui`.
 - [x] Display confirmed working on real hardware (VCC on 3.3V, SDI/SDO
       un-swapped, CS/RST/DC clear of the Serial1-claimed pins 0/1).
-- [x] Touch confirmed non-functional at the hardware level (XPT2046 raw
-      x/y/z readings are static at 0/0/4095 regardless of input, across a
-      60-second sample, with every digital SPI signal individually
-      verified correct) — looks like a defective touch overlay/controller
-      on this board, not a wiring issue. Treat as a hardware return, not
-      something to keep debugging in software.
+- [x] Touch confirmed working. Root cause of the earlier "dead touch"
+      readings: `XPT2046_Touchscreen::begin()` defaults to `SPI1` (a
+      separate hardware peripheral on different pins — MISO=1, MOSI=26,
+      SCK=27 on the Teensy 4.1), not `SPI`/SPI0, which is what the
+      display and our wiring actually use. The sketch called
+      `touch.begin()` with no argument, so touch was talking to nothing.
+      Fixed in the submodule (`touch.begin(SPI);`) — no rewiring needed.
+      (An earlier version of this note wrongly concluded the touch
+      hardware itself was defective; it wasn't — that was a bug in
+      diagnosis, not the board.)
 - [ ] Get a microSD card (FAT32) with the project's bank/voice/drum-sample
       content on it — without one, Dexed instances show `ERROR` for
       bank/voice and have 0 polyphony (nothing to play). See the `addon/`

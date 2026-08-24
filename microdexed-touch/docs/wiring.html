@@ -238,7 +238,7 @@
     <div class="status-row">
       <span class="chip">Teensy 4.1 &middot; teensy41 / PlatformIO</span>
       <span class="chip">Display confirmed working on real hardware</span>
-      <span class="chip hold">Touch confirmed dead (hardware defect, not wiring)</span>
+      <span class="chip">Touch confirmed working</span>
       <span class="chip hold">No SD card yet &mdash; Dexed instances show ERROR / 0 polyphony</span>
       <span class="chip hold">Encoders not wired yet</span>
     </div>
@@ -605,13 +605,15 @@
     </div>
     <div class="callout">
       <div>
-        <strong>Touch doesn't work &mdash; confirmed hardware defect, not wiring:</strong> every digital signal to
-        the XPT2046 (T_CS, T_IRQ, T_CLK, T_DIN, T_DO) has been individually wiring-verified, yet raw touch readings
-        stay static at <code>x=0 y=0 z=4095</code> across a 60-second sample regardless of input. That pattern is
-        what the driver's <code>z = z1 + 4095 - z2</code> math produces when every SPI byte back from the chip is
-        literally <code>0x00</code> &mdash; i.e. the chip isn't producing a signal at all. Likely a defective touch
-        overlay/controller on this specific board (no accessible FPC connector to reseat); treat as a hardware
-        return, not something to keep rewiring.
+        <strong>Touch initially looked dead (x=0 y=0 z=4095, static) &mdash; it wasn't the wiring, or the chip.</strong>
+        <code>XPT2046_Touchscreen::begin()</code> defaults to <code>SPI1</code>, a completely separate hardware SPI
+        peripheral from <code>SPI</code>/SPI0 on different pins (MISO=1, MOSI=26, SCK=27 on the Teensy 4.1). The
+        sketch called <code>touch.begin()</code> with no argument, so touch was issuing all its SPI traffic on
+        SPI1's pins while physically wired to share the display's SPI0 bus (11/12/13) &mdash; guaranteed to read
+        nothing no matter how correct the wiring was. Fixed with <code>touch.begin(SPI);</code> in the sketch, no
+        rewiring required. (This also explains why the untouched reference <code>config.h</code> originally put
+        the display itself on pins 26/27/39 &mdash; that's SPI1's pinout; display and touch were paired on SPI1
+        together before this project moved the display to SPI0.)
       </div>
     </div>
     <div class="callout">
@@ -639,7 +641,7 @@
     </div>
   </section>
 
-  <footer>MicroDexed-touch &middot; hardware wiring reference &middot; display confirmed working on real hardware</footer>
+  <footer>MicroDexed-touch &middot; hardware wiring reference &middot; display and touch confirmed working on real hardware</footer>
 
 </div>
 </body>
