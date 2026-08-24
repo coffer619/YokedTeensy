@@ -41,6 +41,7 @@ the reasoning behind each exception.
 | DAC BCK | 21 | |
 | PCM5102_MUTE_PIN (XSMT) | 22 | |
 | DAC SCK/MCLK | 23 | not connected — module's SCK strapped to GND (internal PLL) |
+| DAC VIN | **own rail** | must NOT share the display's 3.3V rail — see the audio note below |
 | ENC_L_PIN_A / ENC_L_PIN_B | 32 / 31 | Left encoder (menu/back) |
 | BUT_L_PIN | 30 | Left encoder push |
 | ENC_R_PIN_A / ENC_R_PIN_B | 28 / 29 | Right encoder (select/value) |
@@ -67,6 +68,17 @@ were originally paired on `SPI1` together. Moving the display to SPI0
 `SPI` explicitly (it defaults to `SPI1` otherwise) — see the submodule's
 `touch.begin(SPI)` fix. If either the display or touch pins ever move to
 a different SPI bus again, both need to agree on which one.
+
+**Give the PCM5102 its own power rail.** Sharing the display's 3.3V rail
+produced clicky, gritty audio, with clicks landing exactly when the
+touchscreen was pressed. The tell that this was electrical rather than a
+software problem: the firmware's own stats showed `XRUN : 0` over a
+45-second capture with CPU steady at ~30% — the audio engine never
+missed a buffer. The display's SPI writes and backlight draw current in
+bursts (a redraw on touch is a big one), and that ripple coupled into
+the DAC's analog section through the shared supply. Separating the rails
+cleared it up. Rule of thumb: grit or clicks while `XRUN` stays 0 means
+look at power, not code.
 
 `I2S_AUDIO_ONLY` is already defined for the PCM5102 path (no I2C codec
 control needed — same as the main synth project).
@@ -120,10 +132,13 @@ guide.
       (An earlier version of this note wrongly concluded the touch
       hardware itself was defective; it wasn't — that was a bug in
       diagnosis, not the board.)
+- [x] Audio clicking / poor quality fixed by moving the PCM5102 onto its
+      own power rail, off the display's 3.3V — see the power note above.
 - [ ] Get a microSD card (FAT32) with the project's bank/voice/drum-sample
       content on it — without one, Dexed instances show `ERROR` for
-      bank/voice and have 0 polyphony (nothing to play). See the `addon/`
-      folder in the submodule and its wiki for what goes on the card.
+      bank/voice and have 0 polyphony (nothing to play). Copy the whole
+      contents of `MicroDexed-touch/addon/SD/` (100 `.syx` banks, DRUMS,
+      PERFORMANCE — ~14MB) to the card root.
 - [ ] Decide on `progmem` vs `flashmem` build (whether an external SPI flash
       chip gets added for the full sample library).
 - [ ] Wire up the two EC11 encoders per the pin table above and verify menu

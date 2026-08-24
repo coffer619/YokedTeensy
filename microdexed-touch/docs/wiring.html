@@ -239,6 +239,7 @@
       <span class="chip">Teensy 4.1 &middot; teensy41 / PlatformIO</span>
       <span class="chip">Display confirmed working on real hardware</span>
       <span class="chip">Touch confirmed working</span>
+      <span class="chip">Audio clean once the DAC got its own power rail</span>
       <span class="chip hold">No SD card yet &mdash; Dexed instances show ERROR / 0 polyphony</span>
       <span class="chip hold">Encoders not wired yet</span>
     </div>
@@ -488,7 +489,7 @@
 
         <!-- Power rails -->
         <g font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--text-faint)">
-          <text x="760" y="1160" text-anchor="middle">3.3V &rarr; display + touch VCC &middot; PCM5102 VIN</text>
+          <text x="760" y="1160" text-anchor="middle">3.3V &rarr; display + touch VCC &middot; PCM5102 VIN on its OWN separate rail (not this one)</text>
           <text x="760" y="1180" text-anchor="middle">GND &rarr; display + touch GND &middot; PCM5102 GND &middot; encoder GND bus (common return)</text>
         </g>
 
@@ -567,11 +568,12 @@
         </table>
       </div>
       <div class="table-wrap">
-        <h3>Power &amp; ground <span>&middot; shared rails</span></h3>
+        <h3>Power &amp; ground <span>&middot; keep the DAC off the display rail</span></h3>
         <table>
           <thead><tr><th>Rail</th><th>Goes to</th></tr></thead>
           <tbody>
-            <tr><td class="pin">3.3V</td><td class="note">Display + touch VCC, LED (backlight, no dimming pin), PCM5102 VIN.</td></tr>
+            <tr><td class="pin">3.3V</td><td class="note">Display + touch VCC, LED (backlight, no dimming pin).</td></tr>
+            <tr><td class="pin exception">DAC supply</td><td class="note">PCM5102 VIN on its <strong>own separate rail</strong> &mdash; sharing the display's rail put audible clicks and grit in the analog output. See the callout below.</td></tr>
             <tr><td class="pin">GND</td><td class="note">Display + touch GND, PCM5102 GND, and the common return for both encoders' SW/A/B (internal pull-ups do the rest).</td></tr>
           </tbody>
         </table>
@@ -622,6 +624,19 @@
         display's SPI bus, so these three solder pads on the touch breakout get jumpered to the exact same
         SDI/SCK/SDO wires as the display (marked with junction dots on the schematic), each with its own chip
         select (<code>T_CS</code>) so the Teensy can address either device.
+      </div>
+    </div>
+    <div class="callout">
+      <div>
+        <strong>Give the PCM5102 its own power rail &mdash; don't share the display's.</strong> On a breadboard with
+        the DAC and display on one 3.3V rail, the audio came out clicky and gritty, with clicks landing exactly when
+        the touchscreen was pressed. The giveaway that this was <em>electrical</em> and not a software/CPU problem:
+        the firmware's own stats showed <code>XRUN : 0</code> across a 45-second capture with CPU steady at ~30%
+        &mdash; the audio engine never missed a buffer, so nothing was overloading. The display's SPI writes and
+        backlight draw current in bursts (and a screen redraw on touch is a big burst), and that ripple coupled
+        straight into the PCM5102's analog section through the shared supply. Moving the DAC onto a separate rail
+        fixed both the clicking and the general audio quality. If you hear grit and <code>XRUN</code> is still 0,
+        look at power, not code.
       </div>
     </div>
     <div class="callout">
