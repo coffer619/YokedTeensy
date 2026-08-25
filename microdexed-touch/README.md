@@ -186,9 +186,15 @@ guide.
       real coordinates and `z` up to ~2200 against a 400 threshold. Not yet
       confirmed end-to-end in the UI, since the current screen is an SD
       error dialog whose "go main" control is probably encoder-bound.
-- [ ] Refresh the SD card contents for 1.9.960 — the card still holds
-      1.4.9-era data, which this version reports as invalid on boot. Copy
-      the **new** `MicroDexed-touch/addon/SD/` over it.
+- [x] SD card refreshed with 1.9.960-era content from the new
+      `MicroDexed-touch/addon/SD/` — the invalid-data error screen is gone.
+      Card contents are version-specific: 1.4.9's data is rejected by
+      1.9.960, so re-copy this whenever the firmware is upgraded.
+- [ ] Assign MIDI channels. Encoder-free options if needed before the
+      encoders arrive: change the `DEFAULT_*_MIDI_CHANNEL` values in
+      `config.h` and reflash, or edit the `midi_channel` keys directly in
+      the SD card's JSON. Note SD values *override* the compiled defaults
+      when present, so editing the card is the more reliable of the two.
 - [ ] Consider whether a PSRAM or external-flash build is worth the extra
       hardware; upstream now has envs for both (`psram-*`, and the sample
       library grows well past what PROGMEM holds).
