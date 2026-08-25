@@ -1,14 +1,23 @@
 # MicroDexed-touch build
 
 A separate, parallel project from the custom synth in [`../src`](../src) —
-this one is the actual [MicroDexed-touch](https://codeberg.org/dcoredump/MicroDexed-touch)
+this one is the actual [MicroDexed-touch](https://codeberg.org/positionhigh/MicroDexed-touch)
 firmware (DX7-compatible FM synth / groovebox), vendored as a git submodule
 and built for this hardware:
 
 - Teensy 4.1
 - PCM5102 I2S DAC
 - Hosyond 3.2" ILI9341 320x240 SPI touch display (XPT2046 touch controller)
-- 2x EC11 rotary encoders with push button
+- 2x rotary encoders with push button (KY-040 breakout modules)
+
+**Use `positionhigh/MicroDexed-touch`, not `dcoredump/MicroDexed-touch`.**
+The dcoredump repo is a stale mirror — its last commit is March 2023 and
+its newest tag is `v1.3.2`. This project initially tracked it by mistake
+and sat on 1.4.9b4 for a while, missing three years of features (whole
+menus, e.g. instrument filter, simply don't exist in that version).
+positionhigh is the active maintainer; `config.h`'s own copyright header
+(`M. Koslowski <positionhigh@gmx.de>`) and the upstream readme both point
+there. Currently tracking **1.9.960**.
 
 This matches MicroDexed-touch's own reference hardware almost exactly, so
 only pin numbers needed remapping. [`config.h`](MicroDexed-touch/MicroDexed-touch/config.h)
@@ -60,14 +69,38 @@ full debugging trail). Pin `6` is also skipped, reserved for
 Spare pins left free: `6`, `9`, `10` (display block) and `18`, `19` (DAC
 block).
 
-One non-obvious dependency: the *original* reference `config.h` had the
-display itself on pins 26/27/39 — that's the Teensy 4.1's `SPI1`
-peripheral's default pinout, not `SPI`/SPI0's 11/12/13. Display and touch
-were originally paired on `SPI1` together. Moving the display to SPI0
-(for this 0–12 layout) required also telling `touch.begin()` to use
-`SPI` explicitly (it defaults to `SPI1` otherwise) — see the submodule's
-`touch.begin(SPI)` fix. If either the display or touch pins ever move to
-a different SPI bus again, both need to agree on which one.
+### The SPI1-vs-SPI0 trap (read this before changing display pins)
+
+Upstream's reference hardware runs **display and touch together on
+`SPI1`** — that's why stock `config.h` uses pins 26/27/39, which are
+`SPI1`'s MOSI/SCK/MISO on a Teensy 4.1. This build instead puts them on
+`SPI`/**SPI0** (11/12/13) to fit the low-pin layout.
+
+That single change broke things in **three separate places**, each
+failing silently with no error message. All three are patched in the
+submodule, but they're worth knowing about, because anything that moves
+these pins again — or a future upstream merge — can reintroduce them:
+
+1. **`touch.begin()` defaults to `SPI1`.** Its signature is
+   `begin(SPIClass &wspi = SPI1)`. Called bare, touch talks to SPI1's
+   pins where nothing is wired, and reads a constant `x=0 y=0 z=4095`.
+   Fixed by passing `SPI` explicitly. This one initially looked like a
+   dead touch controller — it wasn't.
+2. **`ILI9341_t3n::begin()` hardcoded `_pspi = &SPI1`**, ignoring the
+   pins handed to its own constructor, then called `SPI1.setMOSI(11)`
+   (invalid for SPI1). Completely blank panel, no error. Patched to pick
+   whichever bus actually owns the configured pins.
+3. **Display rotation was never applied at boot.**
+   `_setup_rotation_and_encoders()` sets touch rotation but not display
+   rotation for `GENERIC_DISPLAY`, so `DISPLAY_ROTATION_DEFAULT` was
+   ignored and the UI came up 90° out.
+
+The general lesson: on a Teensy 4.1, `SPI` (LPSPI4) and `SPI1` (LPSPI3)
+are entirely separate peripherals on different pins. A library that
+silently defaults to one of them will appear to work — it initialises
+fine, returns no error — while driving pins nothing is connected to.
+When a display or touch device is inexplicably dead, **check which bus
+the driver actually chose**, not just the pin numbers in `config.h`.
 
 **Give the PCM5102 its own power rail.** Sharing the display's 3.3V rail
 produced clicky, gritty audio, with clicks landing exactly when the
@@ -87,28 +120,27 @@ control needed — same as the main synth project).
 
 ```sh
 cd microdexed-touch/MicroDexed-touch
-git submodule update --init --recursive   # pulls its own nested deps (third-party/, msfa, etc.)
-pio run -e progmem          # no external SPI flash chip wired up
-# or: pio run -e flashmem   # if/when an external serial flash chip is added, per doc/complete_wiring.png
-pio run -e progmem -t upload
+pio run -e progmem-resistive_touch            # build
+pio run -e progmem-resistive_touch -t upload  # build + flash
 ```
 
-`platformio.ini` pins `platform = teensy@4.17` (Teensyduino 1.57, GCC
-5.4.1) rather than the latest `teensy` platform. Newer platform releases
-(4.18+) bundle a newer USBHost_t36 and libstdc++ that this codebase's
-vendored `third-party/TeensyTimerTool/src/frequency.h` and
-`midi_devices.hpp` don't compile against — see
-[Codeberg issue #149](https://codeberg.org/positionhigh/MicroDexed-touch/issues/149).
-Don't bump the platform version without re-checking that issue.
+`progmem-resistive_touch` is the env that matches this hardware: no PSRAM
+and no external SPI flash chip (`COMPILE_FOR_PROGMEM`), and resistive
+XPT2046 touch rather than a capacitive panel. Upstream defines a lot of
+other envs for PSRAM boards, capacitive displays, RA8875 panels and so on
+— none of those apply here.
 
-Upload protocol is pinned to `teensy-gui` (opens the separate Teensy
-Loader app) rather than `teensy-cli` — the CLI uploader bundled with this
-older platform (`teensy_loader_cli` v2.2) can't parse this firmware's
-hex file (~4.2MB of embedded PROGMEM sample data errors out around line
-65553). If the board isn't already in bootloader mode, press its
-pushbutton; the GUI reports success once the flash actually completes
-(a same-second "success" from `pio run -t upload` without that window
-doing real work means it only launched the GUI, not that it flashed).
+Upstream pins `platform = teensy@5.0` itself, and the build is clean on it
+out of the box. Uploads go through `teensy-gui` (PlatformIO's default for
+this platform), which hands the hex to the separate Teensy Loader app. If
+the board isn't already in bootloader mode, press its pushbutton. Note
+that `pio run -t upload` reports success once it has *launched* the loader
+— a suspiciously fast "success" can mean the GUI opened but never wrote
+anything, so confirm the board re-enumerates afterward.
+
+Note when cloning: upstream commits built `.hex` binaries into history, so
+a full clone pulls ~1.5GB. `git clone --depth 1` gets the working tree in
+well under a minute instead.
 
 See [`doc/complete_wiring.png`](MicroDexed-touch/doc/complete_wiring.png)
 and [`doc/display-wire.png`](MicroDexed-touch/doc/display-wire.png) in the
@@ -118,8 +150,15 @@ guide.
 
 ## Status / TODO
 
-- [x] Builds and flashes successfully with `platform = teensy@4.17` +
-      `upload_protocol = teensy-gui`.
+- [x] Migrated off the stale `dcoredump` mirror (1.4.9b4, March 2023) to
+      the maintained `positionhigh` repo at **1.9.960**. Two workarounds
+      the old version needed are now obsolete: pinning `teensy@4.17`
+      (upstream pins `teensy@5.0` itself) and patching a stray
+      `using namespace std;` out of `TeensyVariablePlayback` (it made
+      Arduino's `byte` ambiguous against `std::byte`). The 1.4.9-era local
+      changes are archived at
+      [`migration-notes/1.4.9-customizations.patch`](migration-notes/1.4.9-customizations.patch).
+- [x] Builds and flashes cleanly with `pio run -e progmem-resistive_touch`.
 - [x] Display confirmed working on real hardware (VCC on 3.3V, SDI/SDO
       un-swapped, CS/RST/DC clear of the Serial1-claimed pins 0/1).
 - [x] Touch confirmed working. Root cause of the earlier "dead touch"
@@ -141,8 +180,18 @@ guide.
       `/PERFORMANCE` at top level, not nested inside an `SD/` folder.
       Note: this PC has no card reader, so the card has to be written
       elsewhere (or via a temporary MTP firmware — see below).
-- [ ] Decide on `progmem` vs `flashmem` build (whether an external SPI flash
-      chip gets added for the full sample library).
+- [x] Display re-verified on 1.9.960 — renders in the correct orientation
+      after the SPI-bus and boot-rotation fixes (see the SPI1 trap above).
+- [x] Touch re-verified at the driver level on 1.9.960 — pressing reports
+      real coordinates and `z` up to ~2200 against a 400 threshold. Not yet
+      confirmed end-to-end in the UI, since the current screen is an SD
+      error dialog whose "go main" control is probably encoder-bound.
+- [ ] Refresh the SD card contents for 1.9.960 — the card still holds
+      1.4.9-era data, which this version reports as invalid on boot. Copy
+      the **new** `MicroDexed-touch/addon/SD/` over it.
+- [ ] Consider whether a PSRAM or external-flash build is worth the extra
+      hardware; upstream now has envs for both (`psram-*`, and the sample
+      library grows well past what PROGMEM holds).
 - [ ] Wire up the two encoders per the pin table above and verify menu
       navigation. **This is the remaining blocker for actually using the
       synth** — menu scrolling and nearly all parameter editing (volume

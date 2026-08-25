@@ -1,0 +1,129 @@
+diff --git a/MicroDexed-touch/MicroDexed-touch.ino b/MicroDexed-touch/MicroDexed-touch.ino
+index b01c84e..2f59bf0 100644
+--- a/MicroDexed-touch/MicroDexed-touch.ino
++++ b/MicroDexed-touch/MicroDexed-touch.ino
+@@ -893,7 +893,11 @@ void setup()
+   display.begin();
+ 
+ #ifdef GENERIC_DISPLAY
+-  touch.begin();
++  // Explicitly use SPI (SPI0), matching the display's bus -- the library's
++  // default parameter is SPI1, a separate hardware peripheral on different
++  // pins (MISO=1, MOSI=26, SCK=27 on Teensy 4.1), which silently talks to
++  // nothing on hardware wired to share the display's SPI0 bus.
++  touch.begin(SPI);
+ #endif
+ 
+ #ifdef ADAFRUIT_DISPLAY
+diff --git a/MicroDexed-touch/config.h b/MicroDexed-touch/config.h
+index 21da7da..b6806cf 100644
+--- a/MicroDexed-touch/config.h
++++ b/MicroDexed-touch/config.h
+@@ -109,7 +109,7 @@
+ //*************************************************************************************************
+ //* DEBUG OUTPUT SETTINGS
+ //*************************************************************************************************
+-// #define DEBUG 1    // 1 for normal Serial, 2 for dual serial (only for developers)
++#define DEBUG 1    // 1 for normal Serial, 2 for dual serial (only for developers)
+ // #define DEBUG_SHOW_JSON 1
+ // #define REMOTE_CONSOLE  //enable USB Display + USB AUDIO - This is NOT for serial monitor from Teensyduino! For that, please use #define DEBUG 1
+ #define SERIAL_SPEED 230400
+@@ -283,18 +283,33 @@
+ #define button_size_x 7
+ #define button_size_y 4
+ 
+-#define TFT_DC 37
+-#define TFT_CS 41
+-#define TFT_RST 24
+-#define TFT_SCK 27
+-#define TFT_MISO 39
+-#define TFT_MOSI 26
++// Display + touch pins, assigned in the order printed on the Hosyond
++// module's silkscreen (VCC/GND -> power rails; CS, Reset, DC/RS, SDI,
++// SCK, LED, SDO, then the touch pins). SDI/SCK/SDO stay on the Teensy
++// 4.1's hardware SPI0 pins (11/12/13) -- bit-banging those would make
++// the touchscreen UI noticeably laggy -- so they're the exceptions to
++// strict sequential numbering. Pins 0/1 are skipped even though they're
++// numerically first: MIDI_DEVICE_DIN below is Serial1, whose hardware
++// UART always claims pins 0/1 (RX1/TX1) at boot, which silently fights
++// any GPIO use of those pins -- this is what caused the display to stay
++// blank (backlight on, no image) the first time around. Pin 6 is also
++// skipped -- it's FlashChipSelect for the optional flashmem build. See
++// microdexed-touch/README.md for the full wiring table and
++// microdexed-touch/docs/wiring.html for the diagram.
++#define TFT_CS 2
++#define TFT_RST 3
++#define TFT_DC 4
++// LED (backlight) wired straight to 3.3V, not a GPIO -- this firmware
++// never drives a backlight pin in software.
++#define TFT_MOSI 11 // SDI -- hardware SPI0, fixed
++#define TFT_SCK 13  // hardware SPI0 clock, fixed
++#define TFT_MISO 12 // SDO -- hardware SPI0, fixed
+ 
+ // IRQ valid for both display types:
+-#define TFT_TOUCH_IRQ 33
++#define TFT_TOUCH_IRQ 8
+ 
+ #ifdef GENERIC_DISPLAY
+-#define TFT_TOUCH_CS 38
++#define TFT_TOUCH_CS 5
+ #endif
+ 
+ #define TOUCH_CONTROL_RATE_MS 200
+@@ -382,7 +397,10 @@ const int FlashChipSelect = 6; // digital pin for flash chip CS pin (on Audio Sh
+ // do not touch beyond here:
+ 
+ #ifdef I2S_AUDIO_ONLY
+-#define PCM5102_MUTE_PIN 34 // hardware pin for PCM5102 XSMT soft mute function
++// PCM5102 wired to Teensy pins 18-23 (BCLK=21, LRCLK=20, MCLK=23 come from
++// the Teensy Audio Library's fixed I2S1 pins; DIN is the sole exception at
++// pin 7, the hardware's only I2S1 data-out pin). See microdexed-touch/README.md.
++#define PCM5102_MUTE_PIN 22 // hardware pin for PCM5102 XSMT soft mute function
+ #endif
+ 
+ #ifdef REMOTE_CONSOLE
+diff --git a/platformio.ini b/platformio.ini
+index ef5cd36..44aee80 100644
+--- a/platformio.ini
++++ b/platformio.ini
+@@ -5,10 +5,21 @@ src_dir = MicroDexed-touch
+ lib_dir = third-party
+ 
+ [env]
+-platform = teensy
++; Pin the whole platform, not just the toolchain: newer "teensy" platform
++; releases (4.18+, Teensyduino 1.58+) bundle a newer USBHost_t36 whose
++; JoystickController lost the constructor this codebase's midi_devices.hpp
++; parenthesized-array-init relies on, and a newer libstdc++ that breaks
++; TeensyTimerTool's vendored frequency.h (it hand-copies GCC's own <chrono>
++; internals, e.g. std::__static_gcd, which aren't a stable API across
++; libstdc++ versions). 4.17 (Teensyduino 1.57) is the last known-working
++; combination -- see https://codeberg.org/positionhigh/MicroDexed-touch/issues/149.
++platform = teensy@4.17
+ framework = arduino
+ board = teensy41
+-; upload_protocol = teensy-cli
++; teensy-cli's bundled teensy_loader_cli (v2.2, from tool-teensy@1.62) fails
++; to parse this firmware's hex file (~4.2MB of PROGMEM sample data -- errors
++; out around line 65553), so upload through the Teensy Loader GUI instead.
++upload_protocol = teensy-gui
+ 
+ ; lib_deps =
+ ;     bblanchon/ArduinoJson @ 6.19.4
+diff --git a/third-party/TeensyVariablePlayback/src/waveheaderparser.h b/third-party/TeensyVariablePlayback/src/waveheaderparser.h
+index 3dffb92..1b04827 100644
+--- a/third-party/TeensyVariablePlayback/src/waveheaderparser.h
++++ b/third-party/TeensyVariablePlayback/src/waveheaderparser.h
+@@ -9,7 +9,11 @@
+ #include <SD.h>
+ #include "spi_interrupt.h"
+ 
+-using namespace std;
++// NOTE: `using namespace std;` was removed here -- `<string>`/`<cstdint>`
++// pull in `std::byte`, which collides with Arduino's own `byte` typedef
++// and breaks unqualified `byte` use in the sketch on newer GCC ARM
++// toolchains. Nothing in this file actually uses an unqualified std::
++// symbol, so removing it is a no-op otherwise.
+ 
+ // from https://gist.github.com/Jon-Schneider/8b7c53d27a7a13346a643dac9c19d34f
+ struct wav_header {
