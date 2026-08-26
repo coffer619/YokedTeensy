@@ -51,10 +51,11 @@ the reasoning behind each exception.
 | PCM5102_MUTE_PIN (XSMT) | 22 | |
 | DAC SCK/MCLK | 23 | not connected — module's SCK strapped to GND (internal PLL) |
 | DAC VIN | **own rail** | must NOT share the display's 3.3V rail — see the audio note below |
-| ENC_L_PIN_A / ENC_L_PIN_B | 32 / 31 | Left encoder (menu/back) |
-| BUT_L_PIN | 30 | Left encoder push |
-| ENC_R_PIN_A / ENC_R_PIN_B | 28 / 29 | Right encoder (select/value) |
-| BUT_R_PIN | 25 | Right encoder push |
+| ENC_L_PIN_A / ENC_L_PIN_B | 28 / 29 | Left encoder (menu/back) — swapped vs upstream, see below |
+| BUT_L_PIN | 25 | Left encoder push |
+| ENC_R_PIN_A / ENC_R_PIN_B | 32 / 31 | Right encoder (select/value) — swapped vs upstream |
+| BUT_R_PIN | 30 | Right encoder push |
+| Encoder `+` (VCC) | **3.3V** | **Must be connected.** KY-040 modules carry onboard pull-ups on CLK/DT that tie to this pin — see below |
 | SDCARD_TEENSY_* | built-in SD | Teensy 4.1 onboard microSD |
 | SDCARD_AUDIO_* | unused | only applies to the legacy PJRC Audio Shield SD slot; not used with `I2S_AUDIO_ONLY` |
 
@@ -68,6 +69,26 @@ full debugging trail). Pin `6` is also skipped, reserved for
 
 Spare pins left free: `6`, `9`, `10` (display block) and `18`, `19` (DAC
 block).
+
+### SD data silently beats compiled defaults
+
+Settings that look like they live in `config.h` are frequently overridden
+by JSON on the SD card, with no warning. This has already cost time twice:
+
+- **`sys.json`** stores `display_rotation` and `touch_rotation`. The
+  firmware auto-saves system settings, so once the UI has been used at all
+  the card pins these values and `TOUCH_ROTATION_DEFAULT` becomes inert.
+  Two reflashes changed nothing before this was spotted.
+- **`msp_presets.json`** stores each multisample player's `midi_channel`,
+  loaded with ArduinoJson's fallback operator
+  (`data_json[i]["midi_channel"] | DEFAULT_MSP_MIDI_CHANNEL_INST0`), so the
+  compiled default only applies when the key is *absent* — and it never is.
+
+**If a `config.h` change appears to have no effect, suspect the card
+first.** Either edit the JSON on the card, delete the file to fall back to
+the compiled default, or set the value through the UI (which rewrites the
+JSON properly). Note the debug boot log prints the values actually in use
+— `TOUCHCAL rot=2` is what finally gave this away.
 
 ### The SPI1-vs-SPI0 trap (read this before changing display pins)
 
@@ -101,6 +122,21 @@ silently defaults to one of them will appear to work — it initialises
 fine, returns no error — while driving pins nothing is connected to.
 When a display or touch device is inexplicably dead, **check which bus
 the driver actually chose**, not just the pin numbers in `config.h`.
+
+**Connect the encoders' `+` pin to 3.3V — not 5V, and not left floating.**
+KY-040 modules have onboard ~10k pull-up resistors on CLK and DT that tie
+to `+`. Leaving it unconnected doesn't just remove the pull-ups: it ties
+CLK, DT and SW together through a floating node, so transitions on one
+line bleed into the others and a rotation intermittently registers as a
+*button press*. Connecting `+` to 3.3V fixed it outright. It must be 3.3V
+— the Teensy 4.1's GPIOs are not 5V tolerant, and those pull-ups would put
+the full rail onto CLK/DT.
+
+The L/R pin triples are also swapped relative to upstream, because the
+encoders are physically mounted the other way round on this board. Each
+triple moves as a unit, so A/B order — and therefore rotation direction —
+is unchanged. Direction is a separate setting (*reverse encoder pins* in
+System settings), which swaps A and B rather than L and R.
 
 **Give the PCM5102 its own power rail.** Sharing the display's 3.3V rail
 produced clicky, gritty audio, with clicks landing exactly when the
@@ -198,15 +234,18 @@ guide.
 - [ ] Consider whether a PSRAM or external-flash build is worth the extra
       hardware; upstream now has envs for both (`psram-*`, and the sample
       library grows well past what PROGMEM holds).
-- [ ] Wire up the two encoders per the pin table above and verify menu
-      navigation. **This is the remaining blocker for actually using the
-      synth** — menu scrolling and nearly all parameter editing (volume
-      included) are encoder-only; touch covers just the virtual keyboard
-      and a few dedicated screens. Going with KY-040 breakout modules,
-      since bare EC11 pins bend on breadboard insertion (see the encoder
-      note above).
-- [ ] Once the encoders are in, turn `DEBUG` back off in `config.h` if the
-      serial logging is no longer needed.
+- [x] Encoders (KY-040 modules) wired and working. Two gotchas, both
+      covered above: `+` must go to 3.3V or rotations register as button
+      presses, and the L/R triples are swapped to match how they're
+      physically mounted.
+- [x] Touch calibrated — rotation 1, determined by pressing all four
+      corners and working back through the driver's transform.
+- [ ] Remove the temporary touch-rotation override in
+      `_setup_rotation_and_encoders()` once the card's `sys.json` holds 1.
+      Setting *Touch rotation* from the System settings menu rewrites it
+      correctly, after which the forced line can go.
+- [ ] Turn `DEBUG` back off in `config.h` now that bring-up is done, if the
+      serial logging is no longer wanted.
 
 ### Loading the SD card without a card reader
 
