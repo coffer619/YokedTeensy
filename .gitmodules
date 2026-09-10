@@ -9,4 +9,4 @@
 	url = https://github.com/jaretburkett/ILI9488.git
 [submodule "microdexed-touch/MicroDexed-touch"]
 	path = microdexed-touch/MicroDexed-touch
-	url = https://codeberg.org/positionhigh/MicroDexed-touch.git
+	url = https://github.com/coffer619/MicroDexed-touch.git
